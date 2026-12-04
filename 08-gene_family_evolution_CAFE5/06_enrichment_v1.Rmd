@@ -1,0 +1,324 @@
+---
+title: "01_enrichment"
+output: html_document
+date: "2026-11-23"
+---
+
+```{r}
+library(tidyverse)
+library(here)
+set.seed(123)
+```
+
+
+## Identify the gene families that are significantly expanding or contracting in Quercus michauxii
+```{r}
+# read the summary table from cafeplotter
+cafeplotter_summary <- read_delim(here("09-cafe/04_plotting/cafeplotter_output/result_summary.tsv"), delim = "\t")
+```
+
+```{r}
+# number of significantly expanding families in Quercus michauxii
+cafeplotter_summary |>
+  filter(TaxonID == "Quercus_michauxii" & Pvalue < 0.05 & Change > 0) |>
+  nrow()
+```
+
+```{r}
+# number of significantly contracting families in Quercus michauxi
+cafeplotter_summary |>
+  filter(TaxonID == "Quercus_michauxii" & Pvalue < 0.05 & Change < 0) |>
+  nrow()
+```
+
+```{r}
+# extract the significantly expanding and contracting families in Quercus michauxii
+Qmichauxii_sig_expanded_OG <- cafeplotter_summary |>
+  filter(TaxonID == "Quercus_michauxii" & Pvalue < 0.05 & Change > 0) |>
+  select(OG = FamilyID)
+
+Qmichauxii_sig_contracted_OG <- cafeplotter_summary |>
+  filter(TaxonID == "Quercus_michauxii" & Pvalue < 0.05 & Change < 0) |>
+  select(OG = FamilyID)
+```
+
+
+
+## Prepare the orthogroup-to-gene mapping file for Quercus michauxii
+```{r}
+# read the orthoFinder results
+orthogroups <- read_delim(here("09-cafe", "02_our-study", "orthofinder_output",
+  "Results_Nov16", "Orthogroups", "Orthogroups.tsv"), delim = "\t")
+
+Qmichauxii_OG_gene <- orthogroups |>
+  # select the orthogroup and the gene column for Quercus michauxii
+  select(OG = Orthogroup, Gene = 'Qmichauxii.hap1_braker_protein_longIso-Chr') |>
+  filter(!is.na(Gene)) |> # remove rows with NA in the Gene column
+  separate_rows(Gene, sep = ",") |> # separate the genes into individual rows
+  mutate(Gene = str_trim(Gene)) |> # trim whitespace from the Gene column
+  # remove OGs that are not included in CAFE5 analysis
+  filter(!OG %in% c("OG0000000", "OG0000009"))
+
+write_tsv(Qmichauxii_OG_gene, "Qmichauxii_OG_gene.tsv")
+```
+
+
+## Isolate genes in significantly expanding and contracting families in Quercus michauxii
+```{r}
+Qmichauxii_sig_expanded_genes <- Qmichauxii_OG_gene |>
+  filter(OG %in% Qmichauxii_sig_expanded_OG$OG) |>
+  pull(Gene)
+
+Qmichauxii_sig_contracted_genes <- Qmichauxii_OG_gene |>
+  filter(OG %in% Qmichauxii_sig_contracted_OG$OG) |>
+  pull(Gene)
+```
+
+
+## Background gene set for enrichment analysis
+```{r}
+Qmichauxii_background_genes <- Qmichauxii_OG_gene |>
+  pull(Gene)
+```
+
+# Enrichment analysis using clusterProfiler
+```{r}
+library(clusterProfiler)
+library(enrichplot)
+library(GO.db)
+library(DOSE)
+```
+
+## eggNOG-mapper annotation results for Quercus michauxii
+```{r}
+# prepare the eggNOG-mapper results
+eggNOG_Qmichauxii_hap1 <- read_delim(here("09-cafe", "05_enrichment", 
+  "Qmichauxii_hap1_protein-longIso-chr_query.emapper.annotations"),
+  delim = "\t", 
+  comment = "##") |> dplyr::rename(query = `#query`)
+```
+
+```{r}
+# summarize the eggNOG-mapper annotation results
+eggNOG_Qmichauxii_hap1 |>
+  dplyr::summarise(
+    total_genes = n(),
+    genes_with_GO = sum(GOs != "-"),
+    genes_without_GO = sum(GOs == "-")
+  )
+
+eggNOG_Qmichauxii_hap1 |>
+  dplyr::summarise(
+    total_genes = n(),
+    genes_with_eggNOG_OG = sum(eggNOG_OGs != "-"),
+    genes_without_eggNOG_OG = sum(eggNOG_OGs == "-")
+  )
+
+eggNOG_Qmichauxii_hap1 |>
+  dplyr::summarise(
+    total_genes = n(),
+    genes_with_PFAMs = sum(PFAMs != "-"),
+    genes_without_PFAMs = sum(PFAMs == "-")
+  )
+```
+
+
+
+
+```{r}
+# generate the GO-to-gene mapping for Quercus michauxii
+Qmichauxii_GO_terms_gene <- eggNOG_Qmichauxii_hap1 |>
+  dplyr::select(GO = GOs, Gene = query) |>
+  filter(GO != "-") |>
+  separate_rows(GO, sep = ",") |>
+  mutate(GO = str_trim(GO))
+```
+
+```{r}
+# check the annotation coverage of my gene lists
+GO_annotated_genes <- unique(Qmichauxii_GO_terms_gene$Gene)
+
+# Expanded genes
+mean(Qmichauxii_sig_expanded_genes %in% GO_annotated_genes) * 100
+
+# Contracted genes
+mean(Qmichauxii_sig_contracted_genes %in% GO_annotated_genes) * 100
+
+# Background genes
+mean(Qmichauxii_background_genes %in% GO_annotated_genes) * 100
+```
+
+## Obtain GO term descriptions
+The eggNOG file provides OG IDs, but we also need the descriptions and ontology categories
+```{r}
+GO_info <- AnnotationDbi::select(
+  GO.db,
+  keys = intersect(
+    unique(Qmichauxii_GO_terms_gene$GO),
+    AnnotationDbi::keys(GO.db, keytype = "GOID")
+  ),
+  columns = c("TERM", "ONTOLOGY"),
+  keytype = "GOID"
+) |>
+  as_tibble() |>
+  dplyr::filter(!is.na(TERM), !is.na(ONTOLOGY)) |>
+  distinct()
+```
+
+```{r}
+# combine two tables
+Qmichauxii_GO_terms_gene <- Qmichauxii_GO_terms_gene |>
+  inner_join(GO_info, by = c("GO" = "GOID"))
+```
+
+## run the enrichment analysis
+```{r}
+run_GO_enrichment_analysis <- function(gene_list, ontology) {
+  
+  # perform the enrichment analysis using clusterProfiler
+  enrichment_result <- clusterProfiler::enricher(
+    gene = gene_list,
+    universe = Qmichauxii_background_genes,
+
+    TERM2GENE = Qmichauxii_GO_terms_gene |>
+      dplyr::filter(ONTOLOGY == ontology) |>
+      dplyr::select(GO, Gene) |>
+      distinct(),
+
+    TERM2NAME = GO_info |>
+      dplyr::filter(ONTOLOGY == ontology) |>
+      dplyr::select(GOID, TERM) |>
+      distinct(),
+  )
+
+
+  # Generate a lollipop plot for the simplified ORA result----
+  lollipop_plot <- ggplot(enrichment_result, showCategory = 10, aes(x = RichFactor, y = fct_reorder(Description, RichFactor))) + # x-axis is the rich factor, y-axis is the Description of the GO term, and fct_reorder() is used to reorder the GO terms based on the rich factor values.
+    geom_segment(aes(xend = 0, yend = Description)) + # lollipop stick: geom_segment() is used to draw a line from the rich factor value to the y-axis (xend = 0)
+    geom_point(aes(size = Count, color = p.adjust)) + # lollipop head: the size of the points represents the Count; the color represents the p.adjust
+    scale_color_gradientn(colours=c("#f7ca64", "#46bac2","#7e62a3"), trans = "log10", guide=guide_colorbar(reverse=TRUE, order=1)) + # color scale for p.adjust
+    scale_size_continuous(range = c(2, 10)) + # set min and max point sizes preventing being too small or too large
+    theme_dose(12) + # applies a theme from DOSE package; base font size = 12
+    xlab("Rich factor") +
+    scale_y_discrete(labels = function(x) str_wrap(x, width = 40)) + # wrap long GO term descriptions to multiple lines; width = 40: max characters/line
+    ylab(NULL)
+
+  # return the enrichment result and the lollipop plot
+  return(list(
+    result = as.data.frame(enrichment_result),
+    plot = lollipop_plot
+  ))
+}
+```
+
+
+```{r}
+# Significantly expanded gene families
+GO_BP_expanded <- run_GO_enrichment_analysis(Qmichauxii_sig_expanded_genes, "BP")
+GO_MF_expanded <- run_GO_enrichment_analysis(Qmichauxii_sig_expanded_genes, "MF")
+GO_CC_expanded <- run_GO_enrichment_analysis(Qmichauxii_sig_expanded_genes, "CC")
+
+# Significantly contracted gene families
+GO_BP_contracted <- run_GO_enrichment_analysis(Qmichauxii_sig_contracted_genes, "BP")
+GO_MF_contracted <- run_GO_enrichment_analysis(Qmichauxii_sig_contracted_genes, "MF")
+GO_CC_contracted <- run_GO_enrichment_analysis(Qmichauxii_sig_contracted_genes, "CC")
+```
+
+## Save the result and plot
+```{r}
+# expanded gene families
+write_tsv(GO_BP_expanded$result, here("09-cafe", "05_enrichment", "GO_enriched_BP_expanded.tsv"))
+ggsave(filename = here("09-cafe", "05_enrichment", "GO_enriched_BP_expanded.pdf"), plot = GO_BP_expanded$plot, width = 7, height = 4)
+
+write_tsv(GO_MF_expanded$result, here("09-cafe", "05_enrichment", "GO_enriched_MF_expanded.tsv"))
+ggsave(filename = here("09-cafe", "05_enrichment", "GO_enriched_MF_expanded.pdf"), plot = GO_MF_expanded$plot, width = 7, height = 4)
+
+write_tsv(GO_CC_expanded$result, here("09-cafe", "05_enrichment", "GO_enriched_CC_expanded.tsv"))
+ggsave(filename = here("09-cafe", "05_enrichment", "GO_enriched_CC_expanded.pdf"), plot = GO_CC_expanded$plot, width = 7, height = 4)
+
+
+## contracted gene families
+write_tsv(GO_BP_contracted$result, here("09-cafe", "05_enrichment", "GO_enriched_BP_contracted.tsv"))
+ggsave(filename = here("09-cafe", "05_enrichment", "GO_enriched_BP_contracted.pdf"), plot = GO_BP_contracted$plot, width = 7, height = 4)
+
+write_tsv(GO_MF_contracted$result, here("09-cafe", "05_enrichment", "GO_enriched_MF_contracted.tsv"))
+ggsave(filename = here("09-cafe", "05_enrichment", "GO_enriched_MF_contracted.pdf"), plot = GO_MF_contracted$plot, width = 7, height = 4)
+
+write_tsv(GO_CC_contracted$result, here("09-cafe", "05_enrichment", "GO_enriched_CC_contracted.tsv"))
+ggsave(filename = here("09-cafe", "05_enrichment", "GO_enriched_CC_contracted.pdf"), plot = GO_CC_contracted$plot, width = 7, height = 4)
+```
+
+
+## additional studies of genes related to oomycetes
+```{r}
+oomycete_GO <- GO_BP_expanded$result |>
+  dplyr::filter(str_detect(Description, "oomycetes"))
+```
+
+```{r}
+# extract the corresponding genes that belong to the oomycete-related GO terms
+oomycete_genes <- Qmichauxii_GO_terms_gene |>
+  dplyr::filter(GO %in% oomycete_GO$ID) |>
+  dplyr::filter(Gene %in% Qmichauxii_sig_expanded_genes) |>
+  distinct(Gene)
+```
+
+```{r}
+# identify their orthogroups
+oomycete_genes_OG <- oomycete_genes |>
+  left_join(Qmichauxii_OG_gene, by = "Gene")
+
+# summarize the number of genes in each orthogroup
+oomycete_OG_summary <- oomycete_genes_OG |>
+  count(OG, name = "GO_gene_count", sort = TRUE)
+
+```
+
+```{r}
+# adding a new column showing the duplication type
+# the duplication type info is from doubletrouble results
+oomycete_genes_OG_type <- oomycete_genes_OG |>
+  mutate(Gene_ID = paste0("Qmi_", str_remove(Gene, "\\.t[0-9]+$"))) |>
+  left_join(c_genes$Qmichauxii, by = c("Gene_ID" = "gene")) |>
+  dplyr::select(Gene, OG, type)
+
+oomycete_type_summary <- oomycete_genes_OG_type |>
+  count(type, name = "gene_count", sort = TRUE)
+```
+
+```{r}
+# save the results
+write.table(
+  oomycete_genes_OG_type,
+  file = here("09-cafe", "05_enrichment", "oomycete_related_genes_OG_type.tsv"),
+  sep = "\t",
+  row.names = FALSE,
+  quote = FALSE
+)
+
+write.table(
+  oomycete_OG_summary,
+  file = here("09-cafe", "05_enrichment", "oomycete_related_genes_OG_summary.tsv"),
+  sep = "\t",
+  row.names = FALSE,
+  quote = FALSE
+)
+
+write.table(
+  oomycete_type_summary,
+  file = here("09-cafe", "05_enrichment", "oomycete_related_genes_type_summary.tsv"),
+  sep = "\t",
+  row.names = FALSE,
+  quote = FALSE
+)
+```
+
+
+
+
+```{r}
+sessionInfo()
+```
+
+
+

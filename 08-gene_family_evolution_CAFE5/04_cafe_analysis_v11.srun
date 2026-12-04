@@ -1,0 +1,43 @@
+#!/bin/bash
+#SBATCH --job-name=cafe_analysis_v11
+#SBATCH --output=%x_%j.out
+#SBATCH --error=%x_%j.err
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=shan158538@ufl.edu
+#SBATCH --constraint=turin
+#SBATCH --time=04:00:00
+#SBATCH --nodes=1
+#SBATCH --ntasks=1
+#SBATCH --ntasks-per-node=1
+#SBATCH --cpus-per-task=4
+#SBATCH --mem=2GB
+#SBATCH --qos=soltis
+
+pwd; hostname; date
+
+module purge
+module load cafe/5.1.0
+
+GENE_FAMILY=gene_family_counts_v3.tsv
+TREE=fagaceae_dated_tree_v1.nwk
+OUT=cafe_output_v11_k3-considering-error-poisson_poisson-dist
+GAMMA=3
+ERROR_PARAM=/blue/soltis/shan158538/quercus_genome/09-cafe/03_our-study_updated/cafe_output_v08_error-mode_poisson-dist/Base_error_model.txt
+
+mkdir ${OUT}
+
+for i in {1..5}; do
+
+    echo "Running CAFE5 replicate ${i}"
+
+    cafe5 \
+        -i ${GENE_FAMILY} \
+        -t ${TREE} \
+        -k ${GAMMA} \
+        -o ${OUT}/run_${i} \
+        -e${ERROR_PARAM} \
+        -p
+
+done
+
+date

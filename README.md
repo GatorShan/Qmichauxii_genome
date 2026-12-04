@@ -36,4 +36,17 @@ Notably, as part of the American Campus Tree Genome Project, this research was c
 - Scripts `synteny.R` and `01-GENESPACE.srun` were used to generate the riparian plot.
 - Script `re-plot.Rmd` was used to tweak (i.e., reorient certain chromosomes) the riparian plot.
 
+### 07-gene_duplication_modes_doubletrouble
+- Script `01-doubletrouble_dup-mod.Rmd` was used.
+
+### 08-gene_family_evolution_CAFE5
+- Script `01_orthofinder_v1.sh` was used to identify orthogroups (i.e., gene families).
+- Script `02_cafe_input_parsing.sh` was used to parse the orthofinder results to CAFE5 input format. The script is copied from [here](https://github.com/ArtemisKotoula/CAFE5-Gene-Family-Evolution-from-OrthoFinder-Results/tree/main).
+- Script `03_gene-family-count_file_edit.sh` was used to reformat the gene family count file and exclude gene families with extreme variance in gene copy number across species.
+- Script `04_cafe_analysis_v11.srun` was used to run CAFE5. Results from this script led to the highest likelihood. The tree file that we used is `fagaceae_dated_tree_v1.nwk`.
+- Script `05-plotting_v1.sh` was used to summarize and plot the CAFE5 results.
+- Script `06_enrichment_v1.Rmd` was used to perform GO enrichment analyses of the significantly expanded and contracted gene families in *Q.michauxii*, and was also used to characterize the duplication modes of genes belonging to significantly expanded families.
+
+
+
 

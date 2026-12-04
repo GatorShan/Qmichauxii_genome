@@ -1,0 +1,208 @@
+---
+title: "doubletrouble"
+output: html_document
+date: "2026-10-23"
+---
+
+# Load library
+```{r}
+library(doubletrouble)
+library(here)
+library(syntenet)
+library(ggplot2)
+```
+
+# set the paths
+```{r}
+# longIso protein sequences
+fasta_dir <- here("08-doubletrouble", "dataset_FINAL", "proteomes")
+
+## Gene annotation (.gff3)
+gff_dir <- here("08-doubletrouble", "dataset_FINAL", "annotation")
+```
+
+# import .fa files
+```{r}
+## Read .fa files with proteomes as a list of AAStringSet + clean names
+seq <- syntenet::fasta2AAStringSetlist(fasta_dir)
+# remove everything after the first dot in the file names
+names(seq) <- gsub("\\..*", "", names(seq))
+
+# leave only gene IDs in .fa sequence names
+# different files have different formats
+# so we need to use different regex patterns for each specie
+names(seq$Qmichauxii) <- gsub(".*gene=| .*", "", names(seq$Qmichauxii))
+names(seq$Fsylvatica) <- gsub(".*gene=| .*", "", names(seq$Fsylvatica))
+names(seq$Qvirginiana) <- gsub("\\.t[0-9]+$", "", names(seq$Qvirginiana))
+names(seq$Bplatyphylla) <- gsub("$", ".v1.1", names(seq$Bplatyphylla))
+names(seq$Cdentata) <- gsub("$", ".v1.1", names(seq$Cdentata))
+names(seq$Lpolystachyus) <- gsub("\\.[0-9]+$", "", names(seq$Lpolystachyus))
+names(seq$Qalba) <- gsub("\\.t[0-9]+$", "", names(seq$Qalba))
+names(seq$Qilex) <- gsub(".*gene=| .*", "", names(seq$Qilex))
+names(seq$Qrubra) <- gsub("$", ".v2.1", names(seq$Qrubra))
+#names(seq$Qrubra) <- gsub(".*ID=(.*?)\\.[0-9]+(\\.v[0-9]+\\.[0-9]+).*", "\\1\\2", names(seq$Qrubra))
+#names(seq$Qvirginiana) <- gsub(".*gene=| .*", "", names(seq$Qvirginiana))
+#names(seq$Bplatyphylla) <- gsub(".*ID=(.*)\\.[0-9]+ .*", "\\1", names(seq$Bplatyphylla))
+#names(seq$Cdentata) <- gsub(".*ID=(.*?)\\.[0-9]+(\\.v[0-9]+\\.[0-9]+).*", "\\1\\2", names(seq$Cdentata))
+```
+
+# import .gff files
+```{r}
+## Read .gff3 files as a list of GRanges
+annot <- syntenet::gff2GRangesList(gff_dir)
+# remove everything after the first dot in the file names
+names(annot) <- gsub("\\..*", "", names(annot))
+```
+
+```{r}
+# checking if names of lists match
+setequal(names(seq), names(annot))
+```
+
+# Data preparation
+```{r}
+# process input data
+# gene_field: name of the column in the GRanges obj that contains gene IDs
+pdata <- process_input(seq, annot, gene_field = "ID")
+```
+
+# perform intraspecies comparisons
+```{r}
+# run DIAMOND in sensitive mode for the 8 species from Fagaceae
+diamond_intra <- run_diamond(
+  seq = pdata$seq[c("Fsylvatica", "Cdentata", "Lpolystachyus", "Qilex", "Qrubra", "Qvirginiana", "Qalba", "Qmichauxii")],
+  compare = "intraspecies",
+  outdir = here("08-doubletrouble", "dataset_FINAL", "diamond_intra"),
+  ... = "--sensitive"
+)
+```
+
+# perform interspecies comparisons
+```{r}
+# since we want to use the extended scheme (including the TRD: 
+# transposon-derived duplicates), we need to specify the outgroup
+spp_outgroup <- data.frame(
+  species = c("Fsylvatica", "Cdentata", "Lpolystachyus", "Qilex", "Qrubra", "Qvirginiana", "Qalba", "Qmichauxii"),
+  outgroup = rep("Bplatyphylla", 8)
+)
+
+# expand the data frame to make bidirectional comparisons
+# bidirectional similarity searches helps for a more accurate detection of interspecies synteny
+comparisons <- syntenet::make_bidirectional(spp_outgroup)
+
+# run DIAMOND for the comparisons we specified
+diamond_inter <- run_diamond(
+  seq = pdata$seq,
+  compare = comparisons,
+  outdir = here("08-doubletrouble", "dataset_FINAL", "diamond_inter"),
+  ... = "--sensitive"
+)
+
+# we need to collapse these data frames so that we have only one data frame per species-outgroup pair
+# 1st column of the data frame (i.e., spp_outgroup) is the target species
+# 2nd column is the outgroup species
+diamond_inter <- syntenet::collapse_bidirectional_hits(
+  diamond_inter,
+  compare = spp_outgroup
+)
+```
+
+
+# classifying duplicated gene pairs and genes
+```{r}
+# the extended scheme
+c_extended <- classify_gene_pairs(
+    annotation = pdata$annotation,
+    blast_list = diamond_intra,
+    scheme = "extended",
+    blast_inter = diamond_inter
+)
+```
+
+
+# classifying genes into unique modes of duplication
+```{r}
+# Classify genes into unique modes of duplication
+c_genes <- classify_genes(c_extended)
+
+# save the results for Q.michauxii
+write.table(
+  c_genes$Qmichauxii,
+  file = here("08-doubletrouble", "dataset_FINAL", "Qmichauxii_duplication_modes_per_gene.tsv"),
+  sep = "\t",
+  row.names = FALSE,
+  quote = FALSE
+)
+```
+
+
+
+
+# Data visualization
+## visualizing the frequency of duplicates per mode
+```{r}
+# get a data frame of counts per mode in all species
+counts_table <- duplicates2counts(c_extended)
+
+# A) facets
+p1 <- plot_duplicate_freqs(counts_table)
+
+# B) stacked barplot, absolute frequencies
+p2 <- plot_duplicate_freqs(counts_table, plot_type = "stack")
+
+# C) stacked barplot, relative frequencies
+p3 <- plot_duplicate_freqs(counts_table, plot_type = "stack_percent")
+  
+# combien plots, one per row
+patchwork::wrap_plots(p1, p2, p3, nrow = 3) +
+  patchwork::plot_annotation(tag_levels = "A")
+```
+
+
+```{r}
+ggsave(
+  plot = p1,
+  filename = here("08-doubletrouble", "dataset_FINAL", "duplicate_freqs_facets_v2.pdf"),
+  width = 12,
+  height = 2,
+  dpi = 300
+)
+
+ggsave(
+  plot = p3,
+  filename = here("08-doubletrouble", "dataset_FINAL", "duplicate_freqs_stacked_percent.pdf"),
+  width = 6,
+  height = 2,
+  dpi = 300
+)
+
+# combien plots, one per row
+p_combined <- patchwork::wrap_plots(p1, p3, nrow = 2) +
+  patchwork::plot_annotation(tag_levels = "A")
+
+ggsave(
+  plot = p_combined,
+  filename = here("08-doubletrouble", "dataset_FINAL", "duplicate_freqs_combined.pdf"),
+  width = 6,
+  height = 4,
+  dpi = 300
+)
+```
+
+```{r}
+# save the counts table as a .tsv file
+write.table(
+  counts_table,
+  file = here("08-doubletrouble", "dataset_FINAL", "duplicate_freqs_counts_table.tsv"),
+  sep = "\t",
+  row.names = FALSE,
+  quote = FALSE)
+```
+
+
+
+
+
+```{r}
+sessionInfo()
+```
