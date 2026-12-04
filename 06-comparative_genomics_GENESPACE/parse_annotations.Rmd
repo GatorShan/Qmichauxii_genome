@@ -1,0 +1,175 @@
+---
+title: "parse annotations for GENESPACE"
+output: html_document
+date: "2026-10-23"
+---
+
+# Load library
+```{r}
+library(GENESPACE)
+library(here)
+```
+
+# Set directories
+```{r}
+wd <- here("07-comparative_genomics", "02-synteny_v1")
+genomeRepo <- here("07-comparative_genomics", "02-synteny_v1", "genomeRepo")
+```
+
+
+# Running parse_annotations (https://rdrr.io/github/jtlovell/GENESPACE/src/R/parse_annotations.R)
+
+- headerEntryIndex: integer; specifying the field index in the fasta header 
+which contains the gene ID information to match with the gff.
+
+- gffIdColumn: character; specifying the field name in the gff3 attributes column.
+
+- gffString: regular expression of length 1 specifying the string to search 
+for in rawGenomeRepo/genomeDirs that will exactly match the gff3-formatted 
+annotation
+
+- faString: same as gffString but for the fasta-formatted peptide annotation
+
+- presets: character string: "none", "phytozome" or "ncbi"
+  - ncbi: uses the following parameters: gffIdColumn <- "gene"; headerEntryIndex <- 2;
+    headerSep <- " "; gffStripText <- ""; headerStripText <- "gene=|\\[|\\]"
+    Present 'ncbi"  also builds a chrIdDictionary to re-name sequenceIDs based on
+    entries labeled "chromosome" in the third gff3 column.
+  - phytozome: gffIdColumn <- "Name"
+    headerEntryIndex <- 4
+    headerSep <- " "
+    gffStripText <- ""
+    headerStripText <- "locus="
+
+```{r}
+parsedPaths <- parse_annotations(
+  rawGenomeRepo = genomeRepo,
+  genomeDirs = "Fagus.sylvatica",
+  genomeIDs = "Fagus.sylvatica",
+  gffString = "gff3",
+  faString = "fa",
+  headerEntryIndex = 1,
+  gffIdColumn = "ID",
+  genespaceWd = wd)
+```
+
+
+```{r}
+parsedPaths <- parse_annotations(
+  rawGenomeRepo = genomeRepo, 
+  genomeDirs = "Lithocarpus.polystachyus",
+  genomeIDs = "Lithocarpus.polystachyus",
+  gffString = "gff3",
+  faString = "fasta",
+  headerEntryIndex = 1,
+  gffIdColumn = "ID",
+  genespaceWd = wd)
+```
+
+
+```{r}
+parsedPaths <- parse_annotations(
+  rawGenomeRepo = genomeRepo, 
+  genomeDirs = "Castanea.dentata",
+  genomeIDs = "Castanea.dentata",
+  gffString = "gff3",
+  faString = "fa",
+  presets = "phytozome",
+  genespaceWd = wd)
+```
+
+
+```{r}
+parsedPaths <- parse_annotations(
+  rawGenomeRepo = genomeRepo, 
+  genomeDirs = "Quercus.rubra",
+  genomeIDs = "Quercus.rubra",
+  gffString = "gff3",
+  faString = "fa",
+  presets = "phytozome",
+  genespaceWd = wd)
+```
+
+
+```{r}
+parsedPaths <- parse_annotations(
+  rawGenomeRepo = genomeRepo, 
+  genomeDirs = "Quercus.alba",
+  genomeIDs = "Quercus.alba",
+  gffString = "gff3",
+  faString = "fasta",
+  headerEntryIndex = 1,
+  gffIdColumn = "ID",
+  genespaceWd = wd)
+```
+
+
+```{r}
+parsedPaths <- parse_annotations(
+  rawGenomeRepo = genomeRepo, 
+  genomeDirs = "Quercus.virginiana",
+  genomeIDs = "Quercus.virginiana",
+  gffString = "gff3",
+  faString = "fa",
+  headerEntryIndex = 1,
+  gffIdColumn = "ID",
+  genespaceWd = wd)
+```
+
+
+```{r}
+parsedPaths <- parse_annotations(
+  rawGenomeRepo = genomeRepo,
+  genomeDirs = "Quercus.ilex",
+  genomeIDs = "Quercus.ilex",
+  gffString = "gff3",
+  faString = "fa",
+  headerEntryIndex = 1,
+  gffIdColumn = "ID",
+  genespaceWd = wd)
+```
+
+
+```{r}
+parsedPaths <- parse_annotations(
+  rawGenomeRepo = genomeRepo, 
+  genomeDirs = "Quercus.michauxii_hap1",
+  genomeIDs = "Quercus.michauxii_hap1",
+  gffString = "gff",
+  faString = "fa",
+  headerEntryIndex = 1, 
+  gffIdColumn = "ID",
+  genespaceWd = wd)
+```
+
+
+```{r}
+parsedPaths <- parse_annotations(
+  rawGenomeRepo = genomeRepo, 
+  genomeDirs = "Quercus.michauxii_hap2",
+  genomeIDs = "Quercus.michauxii_hap2",
+  gffString = "gff",
+  faString = "fa",
+  headerEntryIndex = 1, 
+  gffIdColumn = "ID",
+  genespaceWd = wd)
+```
+
+
+```{r}
+parsedPaths <- parse_annotations(
+  rawGenomeRepo = genomeRepo, 
+  genomeDirs = "Betula.platyphylla",
+  genomeIDs = "Betula.platyphylla",
+  gffString = "gff3",
+  faString = "fa",
+  presets = "phytozome",
+  genespaceWd = wd)
+```
+
+
+
+
+```{r}
+sessionInfo()
+```

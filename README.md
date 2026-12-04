@@ -25,7 +25,15 @@ Notably, as part of the American Campus Tree Genome Project, this research was c
 - Scripts `01-edta-hap1.srun` and `02-repeatmasker-hap1.srun` were used to annotate repeat sequences.
 - Gene annotation: `03-braker3-hap1.srun`.
 - Gene name renaming in the gff file was performed using script `gff_renamer.py`.
-- Script `` was used to extract the longest isoform, CDS, and protein sequences.
+- Script `04-agat-longIso-extract.srun` was used to extract the longest isoform, CDS, and protein sequences.
 - BUSCO scores were calculated using script `05-busco-longIso-aa.srun`.
+
+### 05-WGD_inference
+- Script `01-diamond_analysis.sh` and config file `dotplot.conf` were used.
+
+### 06-comparative_genomics_GENESPACE
+- Script `parse_annotations.Rmd` was used to parse the annotation files for examined genomes.
+- Scripts `synteny.R` and `01-GENESPACE.srun` were used to generate the riparian plot.
+- Script `re-plot.Rmd` was used to tweak (i.e., reorient certain chromosomes) the riparian plot.
 
 

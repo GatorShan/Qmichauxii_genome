@@ -1,0 +1,70 @@
+---
+title: "re-plot"
+output: html_document
+date: "2026-10-23"
+---
+
+# Load library
+```{r}
+library(GENESPACE)
+library(here)
+library(data.table)
+library(ggplot2)
+```
+
+# load gsParams
+```{r}
+load(here("07-comparative_genomics", "02-synteny_v1", "results", "gsParams.rda"))
+```
+
+```{r}
+ripd <- plot_riparian(
+  gsParam = gsParam,
+  genomeIDs = c("Quercus.michauxii_hap2", "Quercus.michauxii_hap1", "Quercus.alba", "Quercus.virginiana", "Quercus.rubra", "Quercus.ilex", "Lithocarpus.polystachyus", "Castanea.dentata", "Fagus.sylvatica"),
+  refGenome = "Quercus.michauxii_hap1", 
+  useRegions = FALSE
+)
+```
+
+### Invert some chromosomes for better visualization
+```{r}
+# identify the regions
+# use the chromosome name from the bed file, not the number from the plot
+invars <- list(
+  Quercus.alba = c("Chr01", "Chr05", "Chr06", "Chr10", "Chr11"),
+  Quercus.virginiana = c("chr01", "chr03", "chr04", "chr06", "chr07", "chr08", "chr09", "chr10", "chr11", "chr12"),
+  Quercus.ilex = c("3", "5", "8", "10", "11", "12"),
+  Lithocarpus.polystachyus = c("Chr1", "Chr5", "Chr6", "Chr10", "Chr11"),
+  Castanea.dentata = c("Chr02", "Chr05", "Chr07", "Chr09", "Chr11")
+)
+
+# convert to format acceptible by GENESPACE
+# need to load the package data.table
+invchr <- data.table(genome = rep(names(invars), lengths(invars)), chr = unlist(invars) )
+```
+
+
+```{r}
+ripd <- plot_riparian(
+  gsParam = gsParam,
+  genomeIDs = c("Quercus.michauxii_hap2", "Quercus.michauxii_hap1", "Quercus.alba", "Quercus.virginiana", "Quercus.rubra", "Quercus.ilex", "Lithocarpus.polystachyus", "Castanea.dentata", "Fagus.sylvatica"),
+  refGenome = "Quercus.michauxii_hap1", 
+  useRegions = FALSE,
+  invertTheseChrs = invchr
+)
+```
+
+```{r}
+ggsave(
+  filename = here("07-comparative_genomics", "02-synteny_v1", "riparian_updated.pdf"),
+  plot = ripd$plotData$ggplotObj,
+  width = 7,
+  height = 5
+)
+```
+
+
+
+```{r}
+sessionInfo()
+```
