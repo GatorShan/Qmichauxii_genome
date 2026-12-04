@@ -21,6 +21,11 @@ Notably, as part of the American Campus Tree Genome Project, this research was c
 - Scaffolding using YaHS: `04-yahs-hap1.srun`
 - To generate the Hi-C contact map, scripts `05-yahs-juicer-pre-hap1.srun` and `06-juicer_tools-hap1.srun` were used.
 
-
+### 04-nuclear_genome_annotation
+- Scripts `01-edta-hap1.srun` and `02-repeatmasker-hap1.srun` were used to annotate repeat sequences.
+- Gene annotation: `03-braker3-hap1.srun`.
+- Gene name renaming in the gff file was performed using script `gff_renamer.py`.
+- Script `` was used to extract the longest isoform, CDS, and protein sequences.
+- BUSCO scores were calculated using script `05-busco-longIso-aa.srun`.
 
 

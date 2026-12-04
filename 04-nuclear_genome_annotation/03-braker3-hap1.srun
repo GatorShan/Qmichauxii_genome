@@ -1,0 +1,41 @@
+#!/bin/bash
+#SBATCH --job-name=braker3-hap1
+#SBATCH --output=%x_%j.out
+#SBATCH --error=%x_%j.err
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=shan158538@ufl.edu
+#SBATCH --constraint=turin
+#SBATCH --time=7-00:00:00
+#SBATCH --nodes=1
+#SBATCH --ntasks=1
+#SBATCH --ntasks-per-node=1
+#SBATCH --cpus-per-task=13
+#SBATCH --mem=80GB
+#SBATCH --qos=soltis
+
+pwd; hostname; date
+
+module purge
+module load braker/3.0.8
+
+### After loading, a 'tmp' directory will be created. You have to remove it manually afterwards.
+
+cp -r $AUGUSTUS_CONFIG_PATH .
+### Prior to running braker, you will need to copy the AUGUSTUS_CONFIG_PATH to your working directory
+
+GENOME=/blue/soltis/shan158538/quercus_genome/05-structural_annotation/01-annotate_repeats/02-RepeatMasker/Quercus-michauxii-hap1-genome-v1.1.fa.masked
+RNA=/orange/soltis/shan158538/Qmichauxii_RNA-seq
+PROTEIN=/blue/soltis/shan158538/quercus_genome/01-input/protein_1/proteins_1.fa
+NAME=Quercus_michauxii_hap1
+
+braker.pl \
+  --AUGUSTUS_CONFIG_PATH=${SLURM_SUBMIT_DIR}/config \
+  --genome=${GENOME} \
+  --rnaseq_sets_ids=Qmichauxiileaf_trimmed,Qmichauxiifruit_trimmed \
+  --rnaseq_sets_dirs=${RNA} \
+  --gff3 \
+  --threads 13 \
+  --species=${NAME} \
+  --prot_seq=${PROTEIN}
+
+  date

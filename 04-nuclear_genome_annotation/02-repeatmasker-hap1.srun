@@ -1,0 +1,33 @@
+#!/bin/bash
+#SBATCH --job-name=repeatmasker-hap1
+#SBATCH --output=%x_%j.out
+#SBATCH --error=%x_%j.err
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=shan158538@ufl.edu
+#SBATCH --constraint=turin
+#SBATCH --time=1-00:00:00
+#SBATCH --nodes=1
+#SBATCH --ntasks=1
+#SBATCH --ntasks-per-node=1
+#SBATCH --cpus-per-task=20
+#SBATCH --mem=30GB
+#SBATCH --qos=soltis
+
+pwd; hostname; date
+
+module purge
+module load repeatmasker/4.1.7
+
+LIB=/blue/soltis/shan158538/quercus_genome/05-structural_annotation/01-annotate_repeats/03-EDTA-hap1/Quercus-michauxii-hap1-genome-v1.1.fa.mod.EDTA.TElib.fa
+GENOME=/blue/soltis/shan158538/quercus_genome/04-nuclear_assembly/09-filtration/Quercus-michauxii-hap1-genome-v1.1.fa
+
+RepeatMasker \
+  -pa 20 \
+  -s \
+  -lib ${LIB} \
+  -gff \
+  -xsmall \
+  -dir ${SLURM_SUBMIT_DIR} \
+  ${GENOME}
+
+date

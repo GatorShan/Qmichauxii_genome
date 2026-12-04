@@ -1,0 +1,105 @@
+#!/bin/bash
+#SBATCH --job-name=agat-longIso-extract
+#SBATCH --output=%x_%j.out
+#SBATCH --error=%x_%j.err
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=shan158538@ufl.edu
+#SBATCH --constraint=turin
+#SBATCH --time=01:00:00
+#SBATCH --nodes=1
+#SBATCH --ntasks=1
+#SBATCH --ntasks-per-node=1
+#SBATCH --cpus-per-task=1
+#SBATCH --mem=5GB
+#SBATCH --qos=soltis
+
+pwd; hostname; date
+
+module purge
+module load agat/1.4.2
+
+GENOME=/blue/soltis/shan158538/quercus_genome/05-structural_annotation/01-annotate_repeats/02-RepeatMasker/Quercus-michauxii-hap1-genome-v1.1.fa.masked
+
+ID=Quercus.michauxii_hap1_braker
+
+GFF=${ID}.gff
+GFF_CHR=${ID}-Chr.gff
+
+GFF_LONG=${ID}_longIso.gff
+GFF_LONG_CHR=${ID}_longIso-Chr.gff
+
+CDS=${ID}_cds.fa
+CDS_CHR=${ID}_cds-Chr.fa
+
+CDS_LONG=${ID}_cds_longIso.fa
+CDS_LONG_CHR=${ID}_cds_longIso-Chr.fa
+
+PROTEIN=${ID}_protein.fa
+PROTEIN_CHR=${ID}_protein-Chr.fa
+
+PROTEIN_LONG=${ID}_protein_longIso.fa
+PROTEIN_LONG_CHR=${ID}_protein_longIso-Chr.fa
+
+### Compute the statistics
+agat_sp_statistics.pl --gff ${GFF} -o agat_sp_statistics_${GFF}.txt
+agat_sp_statistics.pl --gff ${GFF_CHR} -o agat_sp_statistics_${GFF_CHR}.txt
+
+### Extract the longest isoform
+agat_sp_keep_longest_isoform.pl -gff ${GFF} -o ${GFF_LONG}
+agat_sp_keep_longest_isoform.pl -gff ${GFF_CHR} -o ${GFF_LONG_CHR}
+
+### Extract the coding regions
+agat_sp_extract_sequences.pl \
+  --gff ${GFF} \
+  --fasta ${GENOME} \
+  --type cds \
+  --out ${CDS}
+
+agat_sp_extract_sequences.pl \
+  --gff ${GFF_CHR} \
+  --fasta ${GENOME} \
+  --type cds \
+  --out ${CDS_CHR}
+
+agat_sp_extract_sequences.pl \
+  --gff ${GFF_LONG} \
+  --fasta ${GENOME} \
+  --type cds \
+  --out ${CDS_LONG}
+
+agat_sp_extract_sequences.pl \
+  --gff ${GFF_LONG_CHR} \
+  --fasta ${GENOME} \
+  --type cds \
+  --out ${CDS_LONG_CHR}
+
+### Extract and translate the coding regions
+agat_sp_extract_sequences.pl \
+  --gff ${GFF} \
+  --fasta ${GENOME} \
+  --type cds \
+  --protein \
+  --out ${PROTEIN}
+
+agat_sp_extract_sequences.pl \
+  --gff ${GFF_CHR} \
+  --fasta ${GENOME} \
+  --type cds \
+  --protein \
+  --out ${PROTEIN_CHR}
+
+agat_sp_extract_sequences.pl \
+  --gff ${GFF_LONG} \
+  --fasta ${GENOME} \
+  --type cds \
+  --protein \
+  --out ${PROTEIN_LONG}
+
+agat_sp_extract_sequences.pl \
+  --gff ${GFF_LONG_CHR} \
+  --fasta ${GENOME} \
+  --type cds \
+  --protein \
+  --out ${PROTEIN_LONG_CHR}
+
+date
