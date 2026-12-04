@@ -1,0 +1,32 @@
+#!/bin/bash
+#SBATCH --job-name=juicer-pre-hap1
+#SBATCH --output=%x_%j.out
+#SBATCH --error=%x_%j.err
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=audreytucker@ufl.edu
+#SBATCH --time=01:00:00
+#SBATCH --nodes=1
+#SBATCH --ntasks=1
+#SBATCH --ntasks-per-node=1
+#SBATCH --cpus-per-task=1
+#SBATCH --mem=1GB
+#SBATCH --qos=soltis-b
+
+pwd; hostname; date
+
+module purge
+module load yahs/1.2.2
+
+OUT=Quercus_michauxii-hap1-JBAT
+BIN=/blue/soltis/audreytucker/quercus_genome/04-nuclear_genome/03-yahs_scaffolding/Quercus_michauxii-hap1.bin
+SCAFFOLD=/blue/soltis/audreytucker/quercus_genome/04-nuclear_genome/03-yahs_scaffolding/Quercus_michauxii-hap1_scaffolds_final.agp
+CONTIG=/blue/soltis/audreytucker/quercus_genome/04-nuclear_genome/01-hifiasm/Quercus_michauxii.asm.hic.hap1.p_ctg.fa.fai
+
+juicer pre \
+    -a \
+    -o ${SLURM_SUBMIT_DIR}/${OUT} \
+    ${BIN} \
+    ${SCAFFOLD} \
+    ${CONTIG} > ${SLURM_SUBMIT_DIR}/${OUT}.log 2>&1
+
+date

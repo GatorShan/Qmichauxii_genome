@@ -1,0 +1,26 @@
+## Genome report: first whole-genome assembly of swamp chestnut oak (*Quercus michauxii*), a keystone species native to the southeastern United States
+
+**Summary**: 
+
+*Quercus michauxii* (2*n* = 2*x* = 24), commonly known as swamp chestnut oak, is endemic to hardwood forests in the North American Coastal Plain. The species plays a key role in maintaining bottomland and wetland biodiversity. In this study, we present the first nuclear genome assembly and annotation of *Q. michauxii*. The assembly is chromosome-level and phased. The haplotype 1 assembly contains 34,288 protein-coding genes, with a BUSCO completeness score of 99.4%. We also provide the first plastid and mitochondrial genomes for this species.
+
+Comparative genomic analysis of Fagaceae revealed substantial structural divergence between *Fagus* and the other examined genera in the family, whereas a high collinearity was observed among the remaining genera, including *Quercus*. In addition, gene family evolution analysis identified rapid expansion of gene families involved in responses to oomycetes (water molds) in *Q. michauxii*, which may have facilitated its adaptation to moist bottomland habitats.
+
+Notably, as part of the American Campus Tree Genome Project, this research was conducted in large part by undergraduates, and the sequenced individual is sampled from McCarty Woods, a designated Conservation Area on the University of Florida campus. This work highlights the value of genome assembly efforts as powerful tools for teaching genomics and supporting conservation initiatives. The *Quercus michauxii* genome provides a valuable resource for studying *Quercus*, a genus of significant ecological importance.
+
+### 01-genome_profiling
+- Scripts `01-jellyfish-count.srun` and `02-jellyfish-histo.srun` were used to count k-mers and generate a k-mer histogram from the HiFi reads. The k-mer histogram was then imported to GenomeScope 2.0 to infer nuclear genome characteristics.
+- Script `03-smudgeplot.srun` was used to generate the smudgeplot.
+
+### 02-organelle_genomes
+- Script `01-oatk.srun` was used to assemble the plastid and mitochondrial genomes from the HiFi reads.
+
+### 03-nuclear_genome_assembly
+- hifiasm was used for genome assembly: `01-hifiasm.srun`
+- The Hi-C reads were then mapped to the contigs (hifiasm output) using script `02-bwa-index-align-contig.srun`. The output sam file was converted to a sorted bam file using script `03-samtools-view-sort-hap1.srun`.
+- Scaffolding using YaHS: `04-yahs-hap1.srun`
+- To generate the Hi-C contact map, scripts `05-yahs-juicer-pre-hap1.srun` and `06-juicer_tools-hap1.srun` were used.
+
+
+
+

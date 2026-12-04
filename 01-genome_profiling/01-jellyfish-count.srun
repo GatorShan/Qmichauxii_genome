@@ -1,0 +1,25 @@
+#!/bin/bash
+#SBATCH --job-name=jellyfish-count
+#SBATCH --output=%x_%j.out
+#SBATCH --error=%x_%j.err
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=audreytucker@ufl.edu
+#SBATCH --time=10:00:00
+#SBATCH --nodes=1
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=15
+#SBATCH --mem=120GB
+#SBATCH --qos=soltis-b
+
+pwd; hostname; date
+
+module purge
+module load jellyfish/2.3.0
+
+INPUT1=/orange/soltis/Backup_and_archive/ACTG_Quercus_michauxii/PacBio/Quercus_michauxii_m84238_250427_083045_s1.hifi_reads.fastq.gz
+OUT=${SLURM_SUBMIT_DIR}/Quercus_michauxii.counts.jf
+
+jellyfish count -m 21 -s 100M -t 15 -C -o ${OUT} <(zcat ${INPUT1})
+
+date
+

@@ -1,0 +1,25 @@
+#!/bin/bash
+#SBATCH --job-name=smudgeplot
+#SBATCH --output=%x_%j.out
+#SBATCH --error=%x_%j.err
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=a.oganisyan@ufl.edu
+#SBATCH --time=4-00:00:00
+#SBATCH --nodes=1
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=4
+#SBATCH --mem=32gb
+#SBATCH --qos=soltis-b
+
+pwd; hostname; date
+
+module purge
+module load smudgeplot/0.4.0
+
+IN=/orange/soltis/Backup_and_archive/ACTG_Quercus_michauxii/PacBio/Quercus_michauxii_m84238_250427_083045_s1.hifi_reads.fastq.gz
+
+FastK -v -t4 -k31 -M32 -T4 ${IN} -N${SLURM_SUBMIT_DIR}/FASTK_Table
+smudgeplot hetmers -L 20 -t 4 -o ${SLURM_SUBMIT_DIR}/kmerpairs --verbose ${SLURM_SUBMIT_DIR}/FASTK_Table
+smudgeplot all -o ${SLURM_SUBMIT_DIR}/smudgeplot ${SLURM_SUBMIT_DIR}/kmerpairs_text.smu
+
+date

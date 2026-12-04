@@ -1,0 +1,28 @@
+#!/bin/bash
+#SBATCH --job-name=juicer_tools-hap1
+#SBATCH --output=%x_%j.out
+#SBATCH --error=%x_%j.err
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=audreytucker@ufl.edu
+#SBATCH --time=10:00:00
+#SBATCH --nodes=1
+#SBATCH --ntasks=1
+#SBATCH --ntasks-per-node=1
+#SBATCH --cpus-per-task=8
+#SBATCH --mem=100GB
+#SBATCH --qos=soltis-b
+
+pwd; hostname; date
+
+module purge
+module load juicer/1.22.01
+
+IN=${SLURM_SUBMIT_DIR}/Quercus_michauxii-hap1-JBAT.txt
+OUT=${SLURM_SUBMIT_DIR}/Quercus_michauxii-hap1-JBAT.hic
+LOG=${SLURM_SUBMIT_DIR}/Quercus_michauxii-hap1-JBAT.log
+
+java -Xmx96G -jar /apps/juicer/1.22.01/bin/juicer_tools_1.22.01.jar pre \
+      ${IN} ${OUT} <(cat ${LOG}  | grep PRE_C_SIZE | awk '{print $2" "$3}')
+
+date
+

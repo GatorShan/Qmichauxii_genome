@@ -1,0 +1,26 @@
+#!/bin/bash
+#SBATCH --job-name=samtools-view-sort-hap1
+#SBATCH --output=%x_%j.out
+#SBATCH --error=%x_%j.err
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=audreytucker@ufl.edu
+#SBATCH --time=1-00:00:00
+#SBATCH --nodes=1
+#SBATCH --ntasks=1
+#SBATCH --ntasks-per-node=1
+#SBATCH --cpus-per-task=1
+#SBATCH --mem=10GB
+#SBATCH --qos=soltis-b
+
+pwd; hostname; date
+
+module purge
+module load samtools/1.3.1
+
+SAM=${SLURM_SUBMIT_DIR}/Quercus_michauxii.asm.hic.hap1.p_ctg_vs_HiC.sam
+SORT=${SLURM_SUBMIT_DIR}/Quercus_michauxii.asm.hic.hap1.p_ctg_vs_HiC.sorted.bam
+
+samtools view -h -b -F 2316 ${SAM} | \
+samtools sort -n -o ${SORT}
+
+date

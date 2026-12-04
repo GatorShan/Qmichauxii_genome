@@ -1,0 +1,27 @@
+#!/bin/bash
+#SBATCH --job-name=oatk
+#SBATCH --output=%x_%j.out
+#SBATCH --error=%x_%j.err
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=audreytucker@ufl.edu
+#SBATCH --time=10:00:00
+#SBATCH --nodes=1
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=8
+#SBATCH --mem=100GB
+#SBATCH --qos=soltis-b
+
+pwd; hostname; date
+
+module purge
+module load hmmer/3.4
+module load oatk/1.0
+
+INPUT1=/orange/soltis/Backup_and_archive/ACTG_Quercus_michauxii/PacBio/Quercus_michauxii_m84238_250427_083045_s1.hifi_reads.fastq.gz
+DB_MT=/blue/soltis/Trag_2025/T.dubius/01-input/Databases/angiosperm_mito.fam
+DB_CP=/blue/soltis/Trag_2025/T.dubius/01-input/Databases/angiosperm_pltd.fam
+OUT=Quercus_michauxii
+
+oatk -t 8 -m ${DB_MT} -p ${DB_CP} -o ${OUT} ${INPUT1} 
+
+date

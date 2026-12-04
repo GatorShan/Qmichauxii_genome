@@ -1,0 +1,31 @@
+#!/bin/bash
+#SBATCH --job-name=yahs-hap1
+#SBATCH --output=%x_%j.out
+#SBATCH --error=%x_%j.err
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=audreytucker@ufl.edu
+#SBATCH --time=10:00:00
+#SBATCH --nodes=1
+#SBATCH --ntasks=1
+#SBATCH --ntasks-per-node=1
+#SBATCH --cpus-per-task=1
+#SBATCH --mem=10GB
+#SBATCH --qos=soltis-b
+
+pwd; hostname; date
+
+module purge
+module load samtools/1.3.1
+module load yahs/1.2.2
+
+REF=/blue/soltis/audreytucker/quercus_genome/04-nuclear_genome/01-hifiasm/Quercus_michauxii.asm.hic.hap1.p_ctg.fa
+BAM=/blue/soltis/audreytucker/quercus_genome/04-nuclear_genome/02-bwa_HiC_alignment/Quercus_michauxii.asm.hic.hap1.p_ctg_vs_HiC.sorted.bam
+OUT=Quercus_michauxii-hap1
+
+### Use samtools to index the contigs from the hifiasm step
+samtools faidx ${REF}
+
+### Run YaHS for scaffolding
+yahs -o ${OUT} ${REF} ${BAM}
+
+date

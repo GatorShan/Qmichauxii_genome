@@ -1,0 +1,35 @@
+#!/bin/bash
+#SBATCH --job-name=bwa-index-align-contig
+#SBATCH --output=%x_%j.out
+#SBATCH --error=%x_%j.err
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=audreytucker@ufl.edu
+#SBATCH --time=1-00:00:00
+#SBATCH --nodes=1
+#SBATCH --ntasks=1
+#SBATCH --ntasks-per-node=1
+#SBATCH --cpus-per-task=21
+#SBATCH --mem=120GB
+#SBATCH --qos=soltis-b
+
+pwd; hostname; date
+
+module purge
+module load bwa-mem2/2.2.1
+
+IN=/blue/soltis/audreytucker/quercus_genome/04-nuclear_genome/01-hifiasm/Quercus_michauxii.asm.hic.hap1.p_ctg.fa
+HIC1=/orange/soltis/Backup_and_archive/ACTG_Quercus_michauxii/Illumina/Hi-C/q-michauxii_1487178_S3HiC_R1.fastq.gz
+HIC2=/orange/soltis/Backup_and_archive/ACTG_Quercus_michauxii/Illumina/Hi-C/q-michauxii_1487178_S3HiC_R2.fastq.gz
+OUT=${SLURM_SUBMIT_DIR}/Quercus_michauxii.asm.hic.hap1.p_ctg_vs_HiC.sam
+
+### Index the input sequences
+bwa-mem2 index ${IN}
+
+### Alignment
+bwa-mem2 mem -t 21 -5SP \
+    ${IN} \
+    ${HIC1} \
+    ${HIC2} > ${OUT}
+
+date
+

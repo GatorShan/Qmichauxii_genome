@@ -1,0 +1,24 @@
+#!/bin/bash
+#SBATCH --job-name=jellyfish-histo
+#SBATCH --output=%x_%j.out
+#SBATCH --error=%x_%j.err
+#SBATCH --mail-type=ALL
+#SBATCH --mail-user=audreytucker@ufl.edu
+#SBATCH --time=01:00:00
+#SBATCH --nodes=1
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=1
+#SBATCH --mem=200mb
+#SBATCH --qos=soltis-b
+
+pwd; hostname; date
+
+module purge
+module load jellyfish/2.3.0
+
+IN=${SLURM_SUBMIT_DIR}/Quercus_michauxii.counts.jf
+OUT=${SLURM_SUBMIT_DIR}/Quercus_michauxii.counts.jf.hist
+
+jellyfish histo -t 1  ${IN} > ${OUT}
+
+date
